@@ -87,6 +87,11 @@ cd LanBridge
 python -m lanbridge doctor
 ```
 
+Two starting configs live in [`examples/`](examples): the default Linux lab
+(`lanbridge.toml`) and a Wi-Fi/SoftEther variant for two Windows laptops
+(`lanbridge.windows-wifi.toml`). Pass either with `-c`, or copy it to
+`./lanbridge.toml`.
+
 **From a checkout, no install** - use `python -m lanbridge ...` with the folder
 on `PYTHONPATH`; everything works the same.
 

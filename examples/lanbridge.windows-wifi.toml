@@ -1,0 +1,43 @@
+# LanBridge - Windows laptop bridging over Wi-Fi with SoftEther.
+#
+# A concrete starting point for the two-laptop lab in docs/RUNBOOK.md section
+# 9. Copy to ./lanbridge.toml, then adjust the addresses to the AP you are
+# actually on.
+#
+# Why SoftEther here: 802.11 carries three MAC addresses, so a Wi-Fi NIC cannot
+# sit in a Linux bridge with a client MAC. SoftEther's hub is a real Ethernet
+# switch and its local bridge handles the Wi-Fi shim, which is what makes a
+# bridged segment possible from a laptop on Wi-Fi.
+
+[site]
+name = "home-lab"
+subnet = "192.168.1.0/24"
+gateway = "192.168.1.1"
+dhcp_start = "192.168.1.200"
+dhcp_end = "192.168.1.219"
+# The AP-side laptop keeps this address on the LAN.
+bridge_address = "192.168.1.240"
+
+[tunnel]
+transport = "softether"
+# Public address of the AP-side laptop (or its relay). Replace before use.
+remote_host = "203.0.113.10"
+# SoftEther listener on the AP side; match it in the router's port forward.
+listen_port = 1194
+remote_port = 1194
+mtu = 1500
+
+[host]
+# The adapter name exactly as shown in ncpa.cpl. "Wi-Fi" on a stock install.
+lan_iface = "Wi-Fi"
+tap_iface = "tap0"
+bridge_iface = "br0"
+wg_iface = "wg0"
+vxlan_iface = "vxlan42"
+
+[client]
+# The identity the far laptop keeps, as if it were plugged into the AP.
+static_ip = "192.168.1.77"
+tap_iface = "tap0"
+# Name SoftEther gives the virtual NIC on Windows.
+vpn_adapter_name = "LanBridge"
