@@ -222,3 +222,62 @@ the client ARPing into a segment that no longer exists.
 | Large transfers hang, small ones fine | `[VM-YOU]`: MTU row 7, lower `tun-mtu` |
 | `eth0` not found in the VM | `[VM-AP]`: interface name differs (`ens33`, `enp0s3`); fix `host.lan_iface` under Settings |
 | Nothing at all on Wi-Fi | `[WIN-HOST]`: bridged-vs-NAT (§6), or switch to the Windows-host SoftEther variant |
+
+---
+
+## 9. Windows-only lab: two laptops, no VM
+
+Both machines run Windows and SoftEther. This is the shortest path that still
+keeps a real L2 segment.
+
+**`[LAPTOP-AP]`** - the machine on the AP's side:
+
+1. Install **SoftEther VPN Server** (the bundle includes `vpncmd`).
+2. Generate its profile:
+
+   ```powershell
+   python -m lanbridge gen -t softether -r host --lan-iface "Wi-Fi"
+   ```
+
+3. Run `out\softether-host\host.ps1` in an elevated PowerShell. It creates hub
+   `lab-ap`, user `client`, a listener on 1194, and bridges the hub onto the
+   named adapter.
+4. Allow the listener if Windows Firewall asks, or up front:
+
+   ```powershell
+   netsh advfirewall firewall add rule name="LanBridge SoftEther" `
+     dir=in action=allow protocol=TCP localport=1194
+   ```
+
+5. Confirm `BridgeList` shows the adapter, and that the bridge node holds
+   `192.168.50.240` on the AP LAN (set it manually if the AP does not lease).
+
+**`[LAPTOP-YOU]`** - the machine that keeps the static identity:
+
+1. Install **SoftEther VPN Client**.
+2. Point it at the AP laptop:
+
+   ```powershell
+   python -m lanbridge gen -t softether -r client --remote <AP-public-ip>
+   ```
+
+3. Run `out\softether-client\client.ps1` elevated. It creates the account,
+   connects, and pins `192.168.50.77/24` plus gateway `192.168.50.1` on the
+   `LanBridge` virtual NIC.
+4. Set that NIC's network profile to **Private** (section 6), or inbound ping
+   and file sharing stay blocked.
+
+No public address on the AP laptop? Either forward TCP 1194 on its router, or
+put both laptops behind a small VPS running SoftEther Server. Only `--remote`
+changes.
+
+**Verify from either side:**
+
+```powershell
+ping 192.168.50.1      # the AP's router
+ping 192.168.50.77     # the other laptop's static address
+```
+
+Then run `python -m lanbridge dashboard` on both. Each machine reports its
+**own** adapter: *Connected* means the virtual NIC holds an address inside the
+AP prefix; *Adapter only* means the NIC exists but has no segment address yet.
