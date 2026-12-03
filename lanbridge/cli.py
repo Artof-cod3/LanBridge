@@ -90,6 +90,31 @@ def cmd_plan(args) -> int:
     cfg = _load(args)
     transport, why = _recommend(cfg)
     proto = "tcp" if cfg.tunnel.transport == "softether" else "udp"
+    next_steps = [
+        f"lanbridge gen --transport {transport} --role host",
+        f"lanbridge gen --transport {transport} --role client",
+        "lanbridge doctor --json",
+    ]
+    if args.json:
+        print(json.dumps({
+            "site": {
+                "name": cfg.site.name,
+                "network": cfg.network_address,
+                "prefixlen": cfg.prefixlen,
+                "gateway": cfg.site.gateway,
+                "dhcp_start": cfg.site.dhcp_start,
+                "dhcp_end": cfg.site.dhcp_end,
+            },
+            "client": {"static_ip": cfg.client.static_ip, "mtu": cfg.vxlan_mtu
+                       if cfg.tunnel.transport == "vxlan" else cfg.tunnel.mtu},
+            "tunnel": {"transport": cfg.tunnel.transport, "protocol": proto,
+                       "port": cfg.tunnel.listen_port,
+                       "remote_host": cfg.tunnel.remote_host},
+            "recommended": {"transport": transport, "why": why},
+            "transports": gen.describe(),
+            "next": next_steps,
+        }, indent=2))
+        return 0
     print(f"LanBridge topology - {cfg.site.name}")
     print(_hr())
     print(f"""
@@ -113,9 +138,8 @@ def cmd_plan(args) -> int:
     print()
     print("Next")
     print(_hr())
-    print(f"  lanbridge gen --transport {transport} --role host")
-    print(f"  lanbridge gen --transport {transport} --role client")
-    print(f"  lanbridge doctor --json")
+    for step in next_steps:
+        print(f"  {step}")
     return 0
 
 
@@ -213,6 +237,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_doctor)
 
     p = sub.add_parser("plan", help="show topology and recommended transport")
+    p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_plan)
 
     p = sub.add_parser("gen", help="write configuration files")
