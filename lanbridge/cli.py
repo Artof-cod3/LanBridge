@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, doctor, gen, sysinfo
-from .settings import CONFIG_NAME, Settings, find_config
+from .settings import CONFIG_NAME, ConfigError, Settings, find_config
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 
@@ -129,6 +129,7 @@ def cmd_gen(args) -> int:
         cfg.client.static_ip = args.static_ip
     if args.lan_iface:
         cfg.host.lan_iface = args.lan_iface
+    cfg.validate()
 
     outdir = Path(args.out)
     roles = ["host", "client"] if args.role == "both" else [args.role]
@@ -244,7 +245,15 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except ConfigError as exc:
+        print(f"lanbridge: {exc}", file=sys.stderr)
+        print("fix the value, or start over with `lanbridge init --force`", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(f"lanbridge: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
