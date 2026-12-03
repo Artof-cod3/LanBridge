@@ -20,6 +20,14 @@ from typing import Any
 CONFIG_NAME = "lanbridge.toml"
 
 
+class ConfigError(ValueError):
+    """A value in lanbridge.toml is missing or not usable.
+
+    Raising one type keeps callers honest: the CLI prints it and exits 2, the
+    dashboard turns it into a 422 instead of a 500.
+    """
+
+
 @dataclass
 class Site:
     name: str = "lab-ap"
@@ -113,7 +121,10 @@ class Settings:
     def load(cls, path: Path) -> "Settings":
         if not path.exists():
             return cls()
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        try:
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+            raise ConfigError(f"{path}: {exc}") from None
         return cls.from_dict(data)
 
     @classmethod
@@ -137,7 +148,42 @@ class Settings:
                 elif isinstance(current, str):
                     value = str(value)
                 setattr(target, key, value)
-        return cfg
+        return cfg.validate()
+
+    # --- validation -------------------------------------------------------
+    def validate(self) -> "Settings":
+        """Raise ``ConfigError`` naming the first unusable value, else self."""
+        try:
+            ipaddress.IPv4Network(self.site.subnet, strict=False)
+        except ValueError:
+            raise ConfigError(
+                f"site.subnet '{self.site.subnet}' is not a CIDR network like 192.168.50.0/24"
+            ) from None
+
+        for label, value in (
+            ("site.gateway", self.site.gateway),
+            ("site.bridge_address", self.site.bridge_address),
+            ("site.dhcp_start", self.site.dhcp_start),
+            ("site.dhcp_end", self.site.dhcp_end),
+            ("client.static_ip", self.client.static_ip),
+        ):
+            try:
+                ipaddress.IPv4Address(str(value))
+            except ValueError:
+                raise ConfigError(f"{label} '{value}' is not an IPv4 address") from None
+
+        for label, port in (
+            ("tunnel.listen_port", self.tunnel.listen_port),
+            ("tunnel.remote_port", self.tunnel.remote_port),
+            ("tunnel.wg_port", self.tunnel.wg_port),
+            ("tunnel.vxlan_port", self.tunnel.vxlan_port),
+        ):
+            if not 1 <= port <= 65535:
+                raise ConfigError(f"{label} {port} is outside 1-65535")
+
+        if not self.host.lan_iface.strip():
+            raise ConfigError("host.lan_iface is empty")
+        return self
 
 
 def _toml_value(value: Any) -> str:
