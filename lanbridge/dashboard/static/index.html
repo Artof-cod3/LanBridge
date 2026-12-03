@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to content</a>
 <div class="app">
 
   <!-- ------------------------------------------------------------ sidebar -->
@@ -29,7 +30,7 @@
 
     <nav class="side-nav" aria-label="Sections">
       <div class="nav-label">Overview</div>
-      <button class="nav-item is-active" data-view="dashboard" type="button">
+      <button class="nav-item is-active" data-view="dashboard" type="button" aria-current="page">
         <span class="nav-ico" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/>
@@ -177,7 +178,7 @@
 
     <span id="link-live" class="sr-only" aria-live="polite" role="status"></span>
 
-    <main class="content">
+    <main class="content" id="main-content" tabindex="-1">
 
       <!-- ------------------------------------------------------ dashboard -->
       <section class="view" id="view-dashboard">

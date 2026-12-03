@@ -633,9 +633,12 @@ function showView(name) {
   document.querySelectorAll(".view").forEach((v) =>
     v.classList.toggle("is-hidden", v.id !== `view-${name}`)
   );
-  document.querySelectorAll(".nav-item").forEach((b) =>
-    b.classList.toggle("is-active", b.dataset.view === name)
-  );
+  document.querySelectorAll(".nav-item").forEach((b) => {
+    const active = b.dataset.view === name;
+    b.classList.toggle("is-active", active);
+    if (active) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
   if (name === "servers" && !$("preflight-inline").dataset.loaded) {
     $("preflight-inline").dataset.loaded = "1";
     loadPreflight(selectedTransport, $("preflight-inline"));

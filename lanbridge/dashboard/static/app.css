@@ -159,6 +159,22 @@ h1, h2 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  transform: translateY(-180%);
+  transition: transform 160ms ease;
+}
+.skip-link:focus { transform: translateY(0); }
+
 :focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 
 body, .sidebar, .card, .hero, .btn, input, select, .nav-item,
