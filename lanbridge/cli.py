@@ -157,11 +157,26 @@ def cmd_gen(args) -> int:
 
     outdir = Path(args.out)
     roles = ["host", "client"] if args.role == "both" else [args.role]
+    written_all: list[dict[str, object]] = []
     for role in roles:
         written = gen.write(cfg, cfg.tunnel.transport, role, outdir)
-        print(f"{cfg.tunnel.transport}/{role} -> {outdir / (cfg.tunnel.transport + '-' + role)}")
+        if not args.json:
+            print(f"{cfg.tunnel.transport}/{role} -> {outdir / (cfg.tunnel.transport + '-' + role)}")
         for path in written:
-            print(f"  {path.relative_to(outdir)}  ({path.stat().st_size} bytes)")
+            if not args.json:
+                print(f"  {path.relative_to(outdir)}  ({path.stat().st_size} bytes)")
+            written_all.append({
+                "role": role,
+                "path": path.relative_to(outdir).as_posix(),
+                "size": path.stat().st_size,
+            })
+    if args.json:
+        print(json.dumps({
+            "transport": cfg.tunnel.transport,
+            "role": args.role,
+            "outdir": str(outdir.resolve()),
+            "files": written_all,
+        }, indent=2))
     return 0
 
 
@@ -247,6 +262,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--remote", help="public hostname/IP of the host node")
     p.add_argument("--static-ip", help="static LAN address for the client")
     p.add_argument("--lan-iface", help="AP-facing adapter on the host node")
+    p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_gen)
 
     p = sub.add_parser("status", help="interfaces, routes, tunnel processes")

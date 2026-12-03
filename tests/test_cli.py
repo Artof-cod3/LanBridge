@@ -60,6 +60,24 @@ class InitTest(unittest.TestCase):
             self.assertIn("[site]", target.read_text(encoding="utf-8"))
 
 
+class GenJsonTest(unittest.TestCase):
+    def test_gen_json_lists_files_that_exist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Settings().save(Path(tmp) / "lanbridge.toml")
+            out = Path(tmp) / "out"
+            code, stdout, err = run([
+                "-c", str(cfg), "gen", "-t", "softether", "-r", "client",
+                "-o", str(out), "--json",
+            ])
+            data = json.loads(stdout)
+            self.assertEqual(code, 0)
+            self.assertEqual(data["transport"], "softether")
+            self.assertTrue(data["files"])
+            for item in data["files"]:
+                self.assertTrue((out / item["path"]).is_file(), item["path"])
+                self.assertGreater(item["size"], 0)
+
+
 class DoctorJsonTest(unittest.TestCase):
     def test_doctor_json_is_machine_readable(self):
         with tempfile.TemporaryDirectory() as tmp:
