@@ -30,7 +30,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .. import __version__, doctor, gen, guide, preflight, sysinfo
-from ..settings import CONFIG_NAME, Settings, dumps, find_config
+from ..settings import CONFIG_NAME, ConfigError, Settings, dumps, find_config
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_BODY = 256 * 1024
@@ -273,7 +273,10 @@ def make_handler(state: State):
             for section, values in payload.items():
                 if section in merged and isinstance(values, dict):
                     merged[section].update(values)
-            new_cfg = Settings.from_dict(merged)
+            try:
+                new_cfg = Settings.from_dict(merged)
+            except ConfigError as exc:
+                return self._json({"error": str(exc)}, 422)
             checks = doctor.run_checks(new_cfg)
             if any(c.id == "static-ip" and c.level == "fail" for c in checks):
                 return self._json({"error": "address plan is invalid",
