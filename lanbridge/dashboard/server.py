@@ -150,7 +150,7 @@ def make_handler(state: State):
         def log_message(self, fmt: str, *args) -> None:
             return
 
-        def _send(self, status: int, body: bytes, ctype: str) -> None:
+        def _send(self, status: int, body: bytes, ctype: str, head: bool = False) -> None:
             self.send_response(status)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -158,11 +158,12 @@ def make_handler(state: State):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
-            self.wfile.write(body)
+            if not head:
+                self.wfile.write(body)
 
-        def _json(self, payload: Any, status: int = 200) -> None:
+        def _json(self, payload: Any, status: int = 200, head: bool = False) -> None:
             self._send(status, json.dumps(payload).encode("utf-8"),
-                       "application/json; charset=utf-8")
+                       "application/json; charset=utf-8", head=head)
 
         def _host_ok(self) -> bool:
             host = (self.headers.get("Host") or "").split(":")[0]
@@ -179,32 +180,38 @@ def make_handler(state: State):
 
         # -- GET --------------------------------------------------------
         def do_GET(self) -> None:  # noqa: N802
+            self._get(head=False)
+
+        def do_HEAD(self) -> None:  # noqa: N802
+            self._get(head=True)
+
+        def _get(self, head: bool) -> None:
             if not self._host_ok():
-                return self._json({"error": "invalid host"}, 400)
+                return self._json({"error": "invalid host"}, 400, head=head)
             path = urlparse(self.path).path
 
             if path in ("/", "/index.html"):
-                return self._serve_file(STATIC_DIR / "index.html")
+                return self._serve_file(STATIC_DIR / "index.html", head=head)
             if path.startswith("/static/"):
                 target = (STATIC_DIR / path[len("/static/"):]).resolve()
                 if STATIC_DIR.resolve() not in target.parents:
-                    return self._json({"error": "forbidden"}, 403)
-                return self._serve_file(target)
+                    return self._json({"error": "forbidden"}, 403, head=head)
+                return self._serve_file(target, head=head)
             if path == "/api/state":
-                return self._json(self._state())
+                return self._json(self._state(), head=head)
             if path == "/api/probe":
-                return self._json(self._probe())
+                return self._json(self._probe(), head=head)
             if path == "/api/file":
-                return self._file()
+                return self._file(head=head)
             if path == "/api/health":
-                return self._json({"ok": True, "version": __version__})
-            self._json({"error": "not found"}, 404)
+                return self._json({"ok": True, "version": __version__}, head=head)
+            self._json({"error": "not found"}, 404, head=head)
 
-        def _serve_file(self, target: Path) -> None:
+        def _serve_file(self, target: Path, head: bool = False) -> None:
             if not target.is_file():
-                return self._json({"error": "not found"}, 404)
+                return self._json({"error": "not found"}, 404, head=head)
             ctype, _ = mimetypes.guess_type(str(target))
-            self._send(HTTPStatus.OK, target.read_bytes(), ctype or "application/octet-stream")
+            self._send(HTTPStatus.OK, target.read_bytes(), ctype or "application/octet-stream", head=head)
 
         def _probe(self) -> dict[str, Any]:
             cfg = state.cfg
@@ -214,20 +221,20 @@ def make_handler(state: State):
                 "at": time.time(),
             }
 
-        def _file(self) -> None:
+        def _file(self, head: bool = False) -> None:
             raw = parse_qs(urlparse(self.path).query).get("path", [""])[0]
             root = state.outdir.resolve()
             target = (root / raw).resolve()
             if not raw or root not in target.parents:
-                return self._json({"error": "path outside output directory"}, 403)
+                return self._json({"error": "path outside output directory"}, 403, head=head)
             if not target.is_file():
-                return self._json({"error": "not found"}, 404)
+                return self._json({"error": "not found"}, 404, head=head)
             if target.stat().st_size > 128 * 1024:
-                return self._json({"error": "file too large to preview"}, 413)
+                return self._json({"error": "file too large to preview"}, 413, head=head)
             return self._json({
                 "path": raw,
                 "content": target.read_text(encoding="utf-8", errors="replace"),
-            })
+            }, head=head)
 
         # -- POST/PUT ---------------------------------------------------
         def do_PUT(self) -> None:  # noqa: N802
