@@ -610,8 +610,20 @@ async function loadPreflight(transport, target) {
   }
 }
 
+let modalOpener = null;
+
+function closeModal() {
+  const modal = $("modal");
+  if (modal.classList.contains("is-hidden")) return;
+  modal.classList.add("is-hidden");
+  if (modalOpener && modalOpener.isConnected) modalOpener.focus();
+  modalOpener = null;
+}
+
 async function openPreflight(transport) {
+  modalOpener = document.activeElement;
   $("modal").classList.remove("is-hidden");
+  $("modal-close").focus();
   $("preflight-steps").innerHTML = PREFLIGHT_CHECKING;
   $("preflight-command").textContent = "";
   $("preflight-notes").textContent = "";
@@ -657,12 +669,12 @@ document.querySelectorAll("[data-goto]").forEach((btn) => {
 $("refresh").addEventListener("click", refresh);
 
 $("connect").addEventListener("click", () => openPreflight(selectedTransport || state.settings.tunnel.transport));
-$("modal-close").addEventListener("click", () => $("modal").classList.add("is-hidden"));
+$("modal-close").addEventListener("click", closeModal);
 $("modal").addEventListener("click", (ev) => {
-  if (ev.target === $("modal")) $("modal").classList.add("is-hidden");
+  if (ev.target === $("modal")) closeModal();
 });
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") $("modal").classList.add("is-hidden");
+  if (ev.key === "Escape") closeModal();
 });
 
 /* Any Copy button inside a .cmd block copies its sibling <pre>. */

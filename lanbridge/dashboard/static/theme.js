@@ -197,6 +197,7 @@
     pop.classList.toggle("is-hidden", !open);
     btn.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) renderControls();
+    else if (pop.contains(document.activeElement)) btn.focus();
   }
 
   function toggle() {
