@@ -1,0 +1,20 @@
+# Normalise what Git stores, independent of each contributor's core.autocrlf.
+# The shell scripts and the generated client files are consumed on Linux, so
+# they must be LF on disk even when checked out on Windows.
+* text=auto eol=lf
+
+*.sh            text eol=lf
+*.ps1           text eol=lf
+*.cmd           text eol=crlf
+*.bat           text eol=crlf
+
+*.png           binary
+*.jpg           binary
+*.ico           binary
+
+*.ovpn          text eol=lf
+*.conf          text eol=lf
+
+# GitHub's language bar should count the dashboard, not the docs.
+docs/**         linguist-documentation
+*.md            linguist-documentation
