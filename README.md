@@ -191,6 +191,10 @@ Read-only against the OS. The only writes are `lanbridge.toml` and files under
 a non-loopback address, rejects cross-origin mutations, and rejects any request
 whose `Host` header is not loopback.
 
+Every route, payload and status code is documented in
+[`docs/API.md`](docs/API.md), including the `linked` / `adapter` / `offline`
+rule and the `422` contract for a rejected address plan.
+
 ### Appearance
 
 One token layer in `static/app.css`, one controller in `static/theme.js`:
