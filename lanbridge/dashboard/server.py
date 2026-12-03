@@ -20,6 +20,8 @@ from __future__ import annotations
 import ipaddress
 import json
 import mimetypes
+import os
+import platform
 import threading
 import time
 from collections import deque
@@ -38,6 +40,7 @@ MAX_BODY = 256 * 1024
 SAMPLE_INTERVAL = 2.0          # seconds between traffic samples
 SAMPLE_LIMIT = 360             # ~12 minutes of history
 EVENT_LIMIT = 50
+STARTED = time.time()
 
 # The UI is self-contained: no CDN, no inline script. Inline style attributes
 # are used by the appearance swatches, hence the style-src exception.
@@ -219,7 +222,14 @@ def make_handler(state: State):
             if path == "/api/file":
                 return self._file(head=head)
             if path == "/api/health":
-                return self._json({"ok": True, "version": __version__}, head=head)
+                return self._json({
+                    "ok": True,
+                    "version": __version__,
+                    "python": platform.python_version(),
+                    "platform": sysinfo.os_label(),
+                    "pid": os.getpid(),
+                    "uptime_s": round(time.time() - STARTED, 1),
+                }, head=head)
             self._json({"error": "not found"}, 404, head=head)
 
         def _serve_file(self, target: Path, head: bool = False) -> None:
