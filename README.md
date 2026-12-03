@@ -267,6 +267,18 @@ machine.
 
 ---
 
+## Documentation
+
+| Document | Answers |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | why TAP, how frames and MACs cross, routing, MTU budgets, VM NIC modes |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | every command tagged with its machine, teardown order, the Windows-only lab |
+| [docs/API.md](docs/API.md) | dashboard routes, payloads and error codes |
+| [docs/VERIFIED.md](docs/VERIFIED.md) | install and self-test matrix |
+| [CHANGELOG.md](CHANGELOG.md) | what changed, and when |
+
+---
+
 ## Limits worth stating in the report
 
 * L2 means everyone on the tunnel is on the AP's segment. There is no
