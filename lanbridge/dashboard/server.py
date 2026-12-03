@@ -38,6 +38,14 @@ SAMPLE_INTERVAL = 2.0          # seconds between traffic samples
 SAMPLE_LIMIT = 360             # ~12 minutes of history
 EVENT_LIMIT = 50
 
+# The UI is self-contained: no CDN, no inline script. Inline style attributes
+# are used by the appearance swatches, hence the style-src exception.
+CSP = (
+    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+    "script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
 
 class State:
     """Process-wide state shared with request handlers."""
@@ -155,6 +163,9 @@ def make_handler(state: State):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Security-Policy", CSP)
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
