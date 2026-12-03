@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from lanbridge.settings import Settings, dumps, tomllib
+from lanbridge.settings import ConfigError, Settings, dumps, tomllib
 
 
 class DefaultsTest(unittest.TestCase):
@@ -37,6 +37,44 @@ class FromDictTest(unittest.TestCase):
         self.assertEqual(cfg.client.static_ip, "192.168.50.80")
         self.assertEqual(cfg.client.tap_iface, "tap0")
         self.assertEqual(cfg.site.gateway, "192.168.50.1")
+
+
+class ValidationTest(unittest.TestCase):
+    def test_bad_subnet_names_the_field(self):
+        with self.assertRaises(ConfigError) as caught:
+            Settings.from_dict({"site": {"subnet": "banana"}})
+        self.assertIn("site.subnet", str(caught.exception))
+
+    def test_bad_gateway_names_the_field(self):
+        with self.assertRaises(ConfigError) as caught:
+            Settings.from_dict({"site": {"gateway": "192.168.50.999"}})
+        self.assertIn("site.gateway", str(caught.exception))
+
+    def test_bad_static_ip_names_the_field(self):
+        with self.assertRaises(ConfigError) as caught:
+            Settings.from_dict({"client": {"static_ip": ""}})
+        self.assertIn("client.static_ip", str(caught.exception))
+
+    def test_port_outside_range_is_rejected(self):
+        for port in (0, 70000):
+            with self.assertRaises(ConfigError):
+                Settings.from_dict({"tunnel": {"listen_port": port}})
+
+    def test_empty_lan_iface_is_rejected(self):
+        with self.assertRaises(ConfigError):
+            Settings.from_dict({"host": {"lan_iface": "  "}})
+
+    def test_validate_returns_the_same_object(self):
+        cfg = Settings()
+        self.assertIs(cfg.validate(), cfg)
+
+    def test_broken_toml_raises_config_error(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lanbridge.toml"
+            path.write_text("[site\nsubnet = ", encoding="utf-8")
+            with self.assertRaises(ConfigError) as caught:
+                Settings.load(path)
+        self.assertIn(str(path), str(caught.exception))
 
 
 class RoundTripTest(unittest.TestCase):
