@@ -288,3 +288,10 @@ machine.
   Wi-Fi adapter at all.
 * Without a public endpoint you need a relay (SoftEther's NAT traversal or a
   small VPS). Both laptops dialing out to a VPS is the most reliable demo setup.
+
+---
+
+## License
+
+MIT. See [LICENSE](LICENSE). This project creates tunnels; using it to reach
+equipment you do not own or administer may be illegal where you are.

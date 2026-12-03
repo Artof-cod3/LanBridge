@@ -2,7 +2,21 @@
 name = "lanbridge"
 version = "0.1.0"
 description = "Lightweight L2 virtual LAN bridge: keep static IPs across sites"
+readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.9"
+keywords = ["vpn", "layer2", "tap", "softether", "openvpn", "wireguard", "vxlan", "lan"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: System :: Networking",
+]
+
+[project.urls]
+Repository = "https://github.com/Artof-cod3/LanBridge"
 dependencies = [
   # Only needed below Python 3.11; install.sh installs it into the interpreter
   # the launcher actually uses. 3.9 is verified by docs/VERIFIED.md.
