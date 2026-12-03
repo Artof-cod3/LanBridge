@@ -23,6 +23,7 @@ import mimetypes
 import threading
 import time
 from collections import deque
+from email.utils import formatdate, parsedate_to_datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -158,11 +159,14 @@ def make_handler(state: State):
         def log_message(self, fmt: str, *args) -> None:
             return
 
-        def _send(self, status: int, body: bytes, ctype: str, head: bool = False) -> None:
+        def _send(self, status: int, body: bytes, ctype: str, head: bool = False,
+                  cache: str = "no-store", last_modified: int | None = None) -> None:
             self.send_response(status)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", cache)
+            if last_modified is not None:
+                self.send_header("Last-Modified", formatdate(last_modified, usegmt=True))
             self.send_header("Content-Security-Policy", CSP)
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Cross-Origin-Opener-Policy", "same-origin")
@@ -221,8 +225,22 @@ def make_handler(state: State):
         def _serve_file(self, target: Path, head: bool = False) -> None:
             if not target.is_file():
                 return self._json({"error": "not found"}, 404, head=head)
+            mtime = int(target.stat().st_mtime)
+            if self._not_modified_since(mtime):
+                return self._send(HTTPStatus.NOT_MODIFIED, b"", "text/plain", head=True,
+                                  cache="no-cache", last_modified=mtime)
             ctype, _ = mimetypes.guess_type(str(target))
-            self._send(HTTPStatus.OK, target.read_bytes(), ctype or "application/octet-stream", head=head)
+            self._send(HTTPStatus.OK, target.read_bytes(), ctype or "application/octet-stream",
+                       head=head, cache="no-cache", last_modified=mtime)
+
+        def _not_modified_since(self, mtime: int) -> bool:
+            since = self.headers.get("If-Modified-Since")
+            if not since:
+                return False
+            try:
+                return parsedate_to_datetime(since).timestamp() >= mtime
+            except (TypeError, ValueError):
+                return False
 
         def _probe(self) -> dict[str, Any]:
             cfg = state.cfg
