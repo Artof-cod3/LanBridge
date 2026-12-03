@@ -75,6 +75,11 @@
     root.dataset.accent = prefs.accent;
     root.dataset.density = prefs.density;
     root.style.colorScheme = theme === "light" ? "light" : "dark";
+
+    // The browser chrome (mobile address bar, taskbar tint) follows the theme.
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const active = THEMES.find((t) => t.id === theme);
+    if (meta) meta.setAttribute("content", active ? active.swatch[0] : "#080a0f");
   }
 
   function apply() {
