@@ -7,7 +7,18 @@ let probe = null;
 let selectedTransport = null;
 let selectedRole = "both";
 let activeFile = null;
-let trafficWindow = 0;   // 0 = whole session, otherwise seconds
+const WINDOW_KEY = "lanbridge.trafficWindow";
+const WINDOWS = [0, 300, 900];   // 0 = whole session
+
+function loadTrafficWindow() {
+  try {
+    const saved = Number(localStorage.getItem(WINDOW_KEY));
+    return WINDOWS.includes(saved) ? saved : 0;
+  } catch {
+    return 0;
+  }
+}
+let trafficWindow = loadTrafficWindow();
 
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) =>
@@ -775,17 +786,26 @@ document.querySelectorAll("#role-seg .seg").forEach((btn) => {
   });
 });
 
-$("traffic-range").addEventListener("click", (ev) => {
-  const chip = ev.target.closest("[data-window]");
-  if (!chip) return;
-  trafficWindow = Number(chip.dataset.window) || 0;
+function selectWindow(value) {
+  trafficWindow = WINDOWS.includes(value) ? value : 0;
+  try {
+    localStorage.setItem(WINDOW_KEY, String(trafficWindow));
+  } catch {
+    /* private mode: the choice just will not persist */
+  }
   document.querySelectorAll("#traffic-range .chip").forEach((c) => {
-    const on = c === chip;
+    const on = Number(c.dataset.window) === trafficWindow;
     c.classList.toggle("is-active", on);
     c.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  if (state) drawChart(state.traffic);
+  if (state) renderTraffic();
+}
+
+$("traffic-range").addEventListener("click", (ev) => {
+  const chip = ev.target.closest("[data-window]");
+  if (chip) selectWindow(Number(chip.dataset.window));
 });
+selectWindow(trafficWindow);
 
 $("generate").addEventListener("click", async () => {
   const btn = $("generate");
