@@ -223,6 +223,28 @@ Get-NetConnectionProfile
 Set-NetConnectionProfile -InterfaceAlias "LanBridge" -NetworkCategory Private
 ```
 
+### MAC addresses on the segment
+
+An L2 bridge forwards by MAC, not by IP. That has three consequences worth
+knowing before you hand out "static" addresses:
+
+* **The MAC belongs to the adapter, not the address.** Setting a static MAC on
+  the TAP or SoftEther adapter keeps it across reboots and IP changes. Recreate
+  the adapter (reinstall the driver, switch transport) and you get a new one.
+* **Never give two machines the same MAC.** Two ports claiming one MAC makes
+  the bridge's forwarding table flap and ARP replies race; frames end up on
+  whichever port was learned last. Pick a unique value per machine.
+* **Frame rewriting breaks it.** A NAT-ing path or a hypervisor MAC filter
+  changes or drops the source MAC, and the AP then answers the wrong port.
+  Turn off Hyper-V's MAC spoofing filter for the guest
+  (`Set-VMNetworkAdapter -MacAddressSpoofing On`).
+
+Changing IPs on the same MAC is fine, but stale ARP entries survive the change:
+`netsh interface ip delete arpcache` (Windows) or
+`ip neigh flush dev tap0` (Linux). If the AP hands out DHCP reservations by
+MAC, they keep matching — as long as the reserved address sits inside the AP's
+prefix, which is exactly what `doctor` checks for `client.static_ip`.
+
 ---
 
 ## 6. MTU
