@@ -585,11 +585,22 @@ body, .sidebar, .card, .hero, .btn, input, select, .nav-item,
 .total-value { font-family: var(--mono); font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
 .total-label { color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 1px; }
 
-.chart-wrap { min-width: 0; }
+.chart-wrap { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.chart-legend {
+  display: flex; gap: 14px;
+  color: var(--faint); font-size: 10px;
+  letter-spacing: 0.07em; text-transform: uppercase;
+}
+.chart-legend .sw {
+  display: inline-block; width: 14px; height: 2px;
+  border-radius: 2px; margin-right: 6px; vertical-align: middle;
+}
+.chart-legend .sw-a { background: var(--accent); }
+.chart-legend .sw-b { background: var(--series-2); }
 #chart { width: 100%; height: 152px; display: block; }
 #chart .grid-line { stroke: var(--border-soft); stroke-width: 1; stroke-dasharray: 3 5; }
 #chart .series-a { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-#chart .series-b { fill: none; stroke: var(--series-2); stroke-width: 1.6; stroke-linecap: round; opacity: 0.9; vector-effect: non-scaling-stroke; }
+#chart .series-b { fill: none; stroke: var(--series-2); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 6 4; opacity: 0.9; vector-effect: non-scaling-stroke; }
 #chart .series-area-a { stroke: none; fill: url(#rxFill); }
 #chart .series-area-b { stroke: none; fill: url(#txFill); }
 /* var() does not resolve inside SVG presentation attributes, so the gradient
