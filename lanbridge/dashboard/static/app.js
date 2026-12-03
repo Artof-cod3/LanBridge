@@ -185,6 +185,12 @@ function renderTraffic() {
     $("axis-from").textContent = fmtClock(first && first.t);
     $("axis-to").textContent = fmtClock(last && last.t);
   }
+  $("chart").setAttribute(
+    "aria-label",
+    t && t.available
+      ? `Throughput history: ${fmtRate(t.rx_rate)} downloaded, ${fmtRate(t.tx_rate)} uploaded`
+      : "Throughput history: no tunnel counters yet"
+  );
   drawChart(t);
 }
 
@@ -773,9 +779,11 @@ $("traffic-range").addEventListener("click", (ev) => {
   const chip = ev.target.closest("[data-window]");
   if (!chip) return;
   trafficWindow = Number(chip.dataset.window) || 0;
-  document.querySelectorAll("#traffic-range .chip").forEach((c) =>
-    c.classList.toggle("is-active", c === chip)
-  );
+  document.querySelectorAll("#traffic-range .chip").forEach((c) => {
+    const on = c === chip;
+    c.classList.toggle("is-active", on);
+    c.setAttribute("aria-pressed", on ? "true" : "false");
+  });
   if (state) drawChart(state.traffic);
 });
 
