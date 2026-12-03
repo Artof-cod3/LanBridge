@@ -14,6 +14,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, asdict
 from typing import Any
@@ -330,12 +332,40 @@ def _prefix_length(route: Route) -> int:
     return int(tail) if tail.isdigit() else 32
 
 
-def snapshot() -> dict[str, Any]:
+SNAPSHOT_TTL = 2.0
+_SNAPSHOT_LOCK = threading.Lock()
+_SNAPSHOT: dict[str, Any] | None = None
+_SNAPSHOT_AT = 0.0
+
+
+def reset_snapshot_cache() -> None:
+    """Drop the cached probe result (tests, and callers that just changed state)."""
+    global _SNAPSHOT, _SNAPSHOT_AT
+    with _SNAPSHOT_LOCK:
+        _SNAPSHOT = None
+        _SNAPSHOT_AT = 0.0
+
+
+def snapshot(ttl: float | None = None) -> dict[str, Any]:
     """One JSON-serialisable view of the machine, used by the dashboard.
 
     Each probe shells out - on Windows four separate PowerShell processes - so
-    they run together: a poll costs the slowest probe instead of their sum.
+    they run together and the result is reused briefly: a poll costs the
+    slowest probe instead of their sum. The lock makes concurrent requests
+    share one collection instead of stampeding the OS.
     """
+    global _SNAPSHOT, _SNAPSHOT_AT
+    ttl = SNAPSHOT_TTL if ttl is None else ttl
+    with _SNAPSHOT_LOCK:
+        now = time.monotonic()
+        if _SNAPSHOT is not None and now - _SNAPSHOT_AT < ttl:
+            return _SNAPSHOT
+        data = _collect()
+        _SNAPSHOT, _SNAPSHOT_AT = data, time.monotonic()
+        return data
+
+
+def _collect() -> dict[str, Any]:
     with ThreadPoolExecutor(max_workers=4) as pool:
         ifaces_future = pool.submit(interfaces)
         routes_future = pool.submit(routes)
