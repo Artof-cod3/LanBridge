@@ -15,8 +15,6 @@ classifiers = [
   "Topic :: System :: Networking",
 ]
 
-[project.urls]
-Repository = "https://github.com/Artof-cod3/LanBridge"
 dependencies = [
   # Only needed below Python 3.11; install.sh installs it into the interpreter
   # the launcher actually uses. 3.9 is verified by docs/VERIFIED.md.
@@ -25,6 +23,9 @@ dependencies = [
 
 [project.scripts]
 lanbridge = "lanbridge.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Artof-cod3/LanBridge"
 
 [build-system]
 requires = ["setuptools>=68"]
